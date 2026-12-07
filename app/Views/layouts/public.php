@@ -17,7 +17,12 @@ use App\Core\Auth;
 <body class="bg-white text-gray-800 min-h-screen flex flex-col">
 <header class="border-b border-gray-100">
   <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-    <a href="<?= base_url('/') ?>" class="font-bold text-brand-600">â˜• <?= e(config('app.name')) ?></a>
+    <a href="<?= base_url('/') ?>" class="font-bold text-xl text-brand-600 flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+      </svg>
+      <?= e(config('app.name')) ?>
+    </a>
     <nav class="flex items-center gap-3 text-sm">
       <?php if (Auth::check()): ?>
         <a href="<?= base_url('dashboard') ?>" class="bg-brand-600 text-white px-4 py-2 rounded-lg">Dashboard</a>
