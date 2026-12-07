@@ -63,6 +63,9 @@ $router->post('/shift/close', [ShiftController::class, 'close'], [new AuthMiddle
 $router->get('/cashier', [CashierController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
 $router->post('/cashier/checkout', [CashierController::class, 'checkout'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
 $router->get('/cashier/receipt/{id}', [CashierController::class, 'receipt'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+$router->get('/api/cashier/transactions', [CashierController::class, 'transactions'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+$router->get('/api/cashier/transactions/{id}', [CashierController::class, 'transactionDetail'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+$router->post('/api/cashier/void', [CashierController::class, 'voidTransaction'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
 
 // ---------- Kategori ----------
 $router->get('/categories', [CategoryController::class, 'index'], [new AuthMiddleware(['owner'])]);

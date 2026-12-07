@@ -156,9 +156,93 @@ function posApp() {
     toast: '',
     toastType: 'success',
 
+    // History mixin properties
+    showHistory: false,
+    showDetail: false,
+    showVoid: false,
+    historySearch: '',
+    historyOrders: [],
+    detailOrder: null,
+    detailItems: [],
+    voidReason: '',
+    voidPin: '',
+    voiding: false,
+
     init() {
       const saved = localStorage.getItem('pos_cart');
       if (saved) { try { this.cart = JSON.parse(saved); } catch(e){} }
+      this.loadHistory();
+    },
+
+    get filteredHistory() {
+      if (!this.historySearch) return this.historyOrders;
+      const q = this.historySearch.toLowerCase();
+      return this.historyOrders.filter(o => o.order_number.toLowerCase().includes(q));
+    },
+
+    async loadHistory() {
+      try {
+        const res = await fetch('<?= base_url('api/cashier/transactions') ?>');
+        const data = await res.json();
+        if (data.success) this.historyOrders = data.orders;
+      } catch (e) { console.error(e); }
+    },
+
+    async openDetail(id) {
+      try {
+        const res = await fetch('<?= base_url('api/cashier/transactions') ?>/' + id);
+        const data = await res.json();
+        if (data.success) {
+          this.detailOrder = data.order;
+          this.detailItems = data.items;
+          this.showDetail = true;
+        }
+      } catch (e) { console.error(e); }
+    },
+
+    openVoidModal() {
+      this.voidReason = '';
+      this.voidPin = '';
+      this.showVoid = true;
+      this.showDetail = false;
+    },
+
+    async submitVoid() {
+      if (!this.voidReason || !this.voidPin) return;
+      this.voiding = true;
+      try {
+        const res = await fetch('<?= base_url('api/cashier/void') ?>', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfToken },
+          body: JSON.stringify({
+            order_id: this.detailOrder.id,
+            reason: this.voidReason,
+            pin: this.voidPin,
+            _csrf: this.csrfToken
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          this.showToast('Transaksi berhasil di-void oleh ' + data.voided_by);
+          this.showVoid = false;
+          this.showHistory = false;
+          this.loadHistory();
+        } else {
+          this.showToast(data.error || 'Gagal void.', 'error');
+        }
+      } catch (e) {
+        this.showToast('Kesalahan jaringan.', 'error');
+      } finally {
+        this.voiding = false;
+      }
+    },
+
+    sendWhatsApp() {
+      if (!this.detailOrder) return;
+      const o = this.detailOrder;
+      const items = this.detailItems.map(i => '- ' + i.name_snapshot + ' x' + i.qty).join('\n');
+      const text = `*Struk ${o.order_number}*\n${items}\n\nSubtotal: ${this.fmt(o.subtotal)}\nDiskon: -${this.fmt(o.discount)}\n*Total: ${this.fmt(o.total)}*\nMetode: ${o.payment_method}\nKasir: ${o.cashier_name || '-'}`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
     },
 
     get filteredProducts() {
@@ -198,7 +282,13 @@ function posApp() {
     clearCart() { this.cart = []; this.promotionId = ''; this.paidAmount = 0; this.save(); },
     recalc() {},
 
-    fmt(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); },
+    fmt(n) { return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID'); },
+
+    formatTime(dt) {
+      if (!dt) return '-';
+      const d = new Date(dt);
+      return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short' }) + ' ' + d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+    },
 
     showToast(msg, type='success') {
       this.toast = msg; this.toastType = type;
