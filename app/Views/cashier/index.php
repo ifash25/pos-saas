@@ -24,7 +24,6 @@ $promosJs = array_map(function ($pr) {
 
   <!-- KIRI: Produk -->
   <div class="flex-1 flex flex-col overflow-hidden">
-    <!-- Search + kategori -->
     <div class="p-3 bg-white border-b border-gray-200 shrink-0">
       <input type="text" x-model="search" placeholder="Cari produk..."
              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 mb-2">
@@ -40,7 +39,6 @@ $promosJs = array_map(function ($pr) {
       </div>
     </div>
 
-    <!-- Grid produk -->
     <div class="flex-1 overflow-y-auto p-3">
       <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
         <template x-for="p in filteredProducts" :key="p.id">
@@ -82,7 +80,6 @@ $promosJs = array_map(function ($pr) {
       <p x-show="!cart.length" class="text-center text-gray-400 text-sm py-6">Keranjang kosong.</p>
     </div>
 
-    <!-- Ringkasan -->
     <div class="border-t border-gray-200 p-3 space-y-2 text-sm">
       <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span x-text="fmt(subtotal)"></span></div>
       <div>
@@ -129,13 +126,6 @@ $promosJs = array_map(function ($pr) {
       </button>
     </div>
   </div>
-
-  <!-- Toast -->
-  <div x-show="toast" x-cloak x-transition
-       :class="toastType === 'error' ? 'bg-red-600' : 'bg-green-600'"
-       class="fixed bottom-4 left-1/2 -translate-x-1/2 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50">
-    <span x-text="toast"></span>
-  </div>
 </div>
 
 <script>
@@ -153,96 +143,10 @@ function posApp() {
     paymentMethod: 'cash',
     paidAmount: 0,
     submitting: false,
-    toast: '',
-    toastType: 'success',
-
-    // History mixin properties
-    showHistory: false,
-    showDetail: false,
-    showVoid: false,
-    historySearch: '',
-    historyOrders: [],
-    detailOrder: null,
-    detailItems: [],
-    voidReason: '',
-    voidPin: '',
-    voiding: false,
 
     init() {
       const saved = localStorage.getItem('pos_cart');
       if (saved) { try { this.cart = JSON.parse(saved); } catch(e){} }
-      this.loadHistory();
-    },
-
-    get filteredHistory() {
-      if (!this.historySearch) return this.historyOrders;
-      const q = this.historySearch.toLowerCase();
-      return this.historyOrders.filter(o => o.order_number.toLowerCase().includes(q));
-    },
-
-    async loadHistory() {
-      try {
-        const res = await fetch('<?= base_url('api/cashier/transactions') ?>');
-        const data = await res.json();
-        if (data.success) this.historyOrders = data.orders;
-      } catch (e) { console.error(e); }
-    },
-
-    async openDetail(id) {
-      try {
-        const res = await fetch('<?= base_url('api/cashier/transactions') ?>/' + id);
-        const data = await res.json();
-        if (data.success) {
-          this.detailOrder = data.order;
-          this.detailItems = data.items;
-          this.showDetail = true;
-        }
-      } catch (e) { console.error(e); }
-    },
-
-    openVoidModal() {
-      this.voidReason = '';
-      this.voidPin = '';
-      this.showVoid = true;
-      this.showDetail = false;
-    },
-
-    async submitVoid() {
-      if (!this.voidReason || !this.voidPin) return;
-      this.voiding = true;
-      try {
-        const res = await fetch('<?= base_url('api/cashier/void') ?>', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfToken },
-          body: JSON.stringify({
-            order_id: this.detailOrder.id,
-            reason: this.voidReason,
-            pin: this.voidPin,
-            _csrf: this.csrfToken
-          })
-        });
-        const data = await res.json();
-        if (data.success) {
-          this.showToast('Transaksi berhasil di-void oleh ' + data.voided_by);
-          this.showVoid = false;
-          this.showHistory = false;
-          this.loadHistory();
-        } else {
-          this.showToast(data.error || 'Gagal void.', 'error');
-        }
-      } catch (e) {
-        this.showToast('Kesalahan jaringan.', 'error');
-      } finally {
-        this.voiding = false;
-      }
-    },
-
-    sendWhatsApp() {
-      if (!this.detailOrder) return;
-      const o = this.detailOrder;
-      const items = this.detailItems.map(i => '- ' + i.name_snapshot + ' x' + i.qty).join('\n');
-      const text = `*Struk ${o.order_number}*\n${items}\n\nSubtotal: ${this.fmt(o.subtotal)}\nDiskon: -${this.fmt(o.discount)}\n*Total: ${this.fmt(o.total)}*\nMetode: ${o.payment_method}\nKasir: ${o.cashier_name || '-'}`;
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
     },
 
     get filteredProducts() {
@@ -284,21 +188,10 @@ function posApp() {
 
     fmt(n) { return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID'); },
 
-    formatTime(dt) {
-      if (!dt) return '-';
-      const d = new Date(dt);
-      return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short' }) + ' ' + d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
-    },
-
-    showToast(msg, type='success') {
-      this.toast = msg; this.toastType = type;
-      setTimeout(() => this.toast = '', 3000);
-    },
-
     async submitOrder() {
       if (!this.cart.length) return;
       if (this.paymentMethod === 'cash' && (Number(this.paidAmount) || 0) < this.total) {
-        this.showToast('Uang bayar kurang dari total.', 'error');
+        this.$dispatch('notify', { msg: 'Uang bayar kurang dari total.', type: 'error' });
         return;
       }
       this.submitting = true;
@@ -316,18 +209,22 @@ function posApp() {
           })
         });
         const data = await res.json();
-        if (!data.success) { this.showToast(data.error || 'Gagal.', 'error'); this.submitting = false; return; }
+        if (!data.success) {
+          this.$dispatch('notify', { msg: data.error || 'Gagal.', type: 'error' });
+          this.submitting = false;
+          return;
+        }
 
         this.clearCart();
         this.paidAmount = 0;
         this.submitting = false;
-        this.showToast('Transaksi berhasil: ' + data.order.order_number);
+        this.$dispatch('notify', { msg: 'Transaksi berhasil: ' + data.order.order_number, type: 'success' });
         window.open('<?= base_url('cashier/receipt') ?>/' + data.order.order_id, '_blank');
       } catch (e) {
         this.submitting = false;
-        this.showToast('Kesalahan jaringan.', 'error');
+        this.$dispatch('notify', { msg: 'Kesalahan jaringan.', type: 'error' });
       }
     }
-  }
+  };
 }
 </script>
