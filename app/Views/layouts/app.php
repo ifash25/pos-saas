@@ -25,6 +25,7 @@ use App\Core\Auth;
       <span class="text-xs px-2 py-0.5 rounded bg-brand-50 text-brand-700"><?= e(ucfirst(Auth::role())) ?></span>
     </div>
     <div class="flex items-center gap-4 text-sm">
+      <a href="<?= base_url('cashier') ?>" class="hover:text-brand-600 font-semibold">Kasir</a>
       <a href="<?= base_url('dashboard') ?>" class="hover:text-brand-600">Dashboard</a>
       <?php if (Auth::hasRole(['owner'])): ?>
         <a href="<?= base_url('products') ?>" class="hover:text-brand-600">Produk</a>

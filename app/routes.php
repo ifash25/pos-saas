@@ -13,6 +13,8 @@ use App\Controllers\IngredientController;
 use App\Controllers\ProductController;
 use App\Controllers\RecipeController;
 use App\Controllers\SuperadminController;
+use App\Controllers\CashierController;
+use App\Controllers\ShiftController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 
@@ -47,6 +49,15 @@ $router->post('/products/{id}/delete', [ProductController::class, 'destroy'], [n
 $router->get('/products/{id}/recipes', [RecipeController::class, 'index'], [new AuthMiddleware(['owner'])]);
 $router->post('/products/{id}/recipes', [RecipeController::class, 'store'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
 $router->post('/products/{id}/recipes/{recipeId}/delete', [RecipeController::class, 'destroy'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+
+// ---------- Kasir & Shift ----------
+$router->get('/shift', [ShiftController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+$router->post('/shift/open', [ShiftController::class, 'open'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new CsrfMiddleware()]);
+$router->post('/shift/close', [ShiftController::class, 'close'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new CsrfMiddleware()]);
+
+$router->get('/cashier', [CashierController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+$router->post('/cashier/checkout', [CashierController::class, 'checkout'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+$router->get('/cashier/receipt/{id}', [CashierController::class, 'receipt'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
 
 // ---------- Superadmin ----------
 $router->get('/admin/tenants', [SuperadminController::class, 'tenants'], [new AuthMiddleware(['superadmin'])]);

@@ -10,6 +10,12 @@ Aplikasi Point of Sale SaaS untuk Cafe & Resto, multi-tenant, dibangun dengan **
 - Manajemen Produk, Kategori, Harga dine-in/take-away, status Ready/Sold Out
 - Manajemen Resep (BOM) -> HPP produk dihitung otomatis dari resep
 - Panel Superadmin: kelola tenant, aktivasi/perpanjangan, suspend
+- Modul Kasir & Transaksi:
+  - Buka/tutup shift + tutup kasir buta (hitung selisih uang fisik)
+  - POS UI responsif (Alpine.js): grid produk, keranjang, promo, channel, metode bayar
+  - Checkout atomik: potong stok bahan baku dari resep + catat stock_movements
+  - Poin & total belanja member otomatis (1 poin / Rp 10.000)
+  - Struk thermal/web (58mm, print-ready)
 
 ## Keamanan
 - **Strict Tenant Isolation** via `app/Core/TenantScope.php` (semua query operasional auto-filter `tenant_id` dari session)
@@ -76,6 +82,9 @@ php scripts/test_render.php /products owner
 php scripts/test_idor.php         # uji isolasi tenant
 php scripts/test_lockout.php      # uji brute-force lockout
 php scripts/test_csrf.php without # uji CSRF (harus 419)
+php scripts/test_cashier.php      # uji alur kasir end-to-end (shift + checkout + potong stok)
+php scripts/test_receipt.php      # uji render struk
+php scripts/test_lockout.php      # uji brute-force lockout
 ```
 
 ## VPS Linux (Apache2)
