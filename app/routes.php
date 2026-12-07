@@ -81,7 +81,7 @@ $router->post('/kds/status', [KdsController::class, 'updateStatus'], [new AuthMi
 // ---------- Settings / Permissions ----------
 $router->get('/settings/permissions', [PermissionController::class, 'index'], [new AuthMiddleware(['owner'])]);
 $router->post('/settings/permissions', [PermissionController::class, 'updatePermissions'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
-$router->post('/settings/permissions/user/{id}/pin', [PermissionController::class, 'updatePin'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->post('/settings/permissions/pin/{id}', [PermissionController::class, 'updatePin'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
 
 // ---------- Superadmin ----------
 $router->get('/admin/tenants', [SuperadminController::class, 'tenants'], [new AuthMiddleware(['superadmin'])]);
