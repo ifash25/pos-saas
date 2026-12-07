@@ -93,4 +93,4 @@ php scripts/test_lockout.php      # uji brute-force lockout
 - Ganti password demo, set `APP_DEBUG=false`.
 
 ## Tahap Selanjutnya (belum termasuk)
-Kasir & transaksi, shift/tutup kasir buta, KDS, self-order QR, channel ojol (input order), struk WhatsApp, manajemen member & promo aplikatif, device token binding.
+KDS dapur/bar, self-order QR meja, input order channel ojol, struk WhatsApp, manajemen member & promo aplikatif, device token binding.
