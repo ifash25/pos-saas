@@ -17,6 +17,7 @@ use App\Controllers\CashierController;
 use App\Controllers\ShiftController;
 use App\Controllers\CategoryController;
 use App\Controllers\KdsController;
+use App\Controllers\PermissionController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\SubscriptionMiddleware;
@@ -76,6 +77,11 @@ $router->get('/kds', [KdsController::class, 'index'], [new AuthMiddleware(['owne
 $router->get('/kds/{station}', [KdsController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
 $router->get('/kds/feed/{station}', [KdsController::class, 'feed'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
 $router->post('/kds/status', [KdsController::class, 'updateStatus'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new CsrfMiddleware(), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
+
+// ---------- Settings / Permissions ----------
+$router->get('/settings/permissions', [PermissionController::class, 'index'], [new AuthMiddleware(['owner'])]);
+$router->post('/settings/permissions', [PermissionController::class, 'updatePermissions'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->post('/settings/permissions/user/{id}/pin', [PermissionController::class, 'updatePin'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
 
 // ---------- Superadmin ----------
 $router->get('/admin/tenants', [SuperadminController::class, 'tenants'], [new AuthMiddleware(['superadmin'])]);

@@ -118,6 +118,44 @@ class Auth
         return ['success' => true, 'user' => $user];
     }
 
+    /** Cek apakah role user saat ini punya permission tertentu. */
+    public static function can(string $permission): bool
+    {
+        if (self::isSuperadmin()) return true;
+        $tenantId = (int) ($_SESSION['tenant_id'] ?? 0);
+        $role = self::role();
+        if ($tenantId <= 0 || !$role) return false;
+
+        $db = Database::getInstance();
+        $allowed = $db->scalar(
+            "SELECT is_allowed FROM role_permissions WHERE tenant_id = :t AND role = :r AND permission = :p LIMIT 1",
+            [':t' => $tenantId, ':r' => $role, ':p' => $permission]
+        );
+        
+        // Jika belum di-set di DB, default false (kecuali owner)
+        if ($allowed === null) {
+            return $role === 'owner';
+        }
+        return (bool) $allowed;
+    }
+
+    /** Verifikasi PIN staf (untuk otorisasi aksi tertentu). */
+    public static function verifyPin(string $pin): ?array
+    {
+        $tenantId = (int) ($_SESSION['tenant_id'] ?? 0);
+        if ($tenantId <= 0 || empty($pin)) return null;
+
+        $db = Database::getInstance();
+        $users = $db->select("SELECT id, name, role, pin_hash FROM users WHERE tenant_id = :t AND is_active = 1 AND pin_hash IS NOT NULL", [':t' => $tenantId]);
+
+        foreach ($users as $u) {
+            if (Security::verifyPassword($pin, $u['pin_hash'])) {
+                return $u;
+            }
+        }
+        return null;
+    }
+
     /** Logout & hancurkan session. */
     public static function logout(): void
     {
