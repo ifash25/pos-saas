@@ -62,9 +62,9 @@
 
 <script>
   function togglePassword() {
-    var input = document.getElementById('password');
-    var open = document.getElementById('eye-open');
-    var closed = document.getElementById('eye-closed');
+    const input = document.getElementById('password');
+    const open = document.getElementById('eye-open');
+    const closed = document.getElementById('eye-closed');
     if (input.type === 'password') {
       input.type = 'text';
       open.classList.add('hidden');
@@ -74,6 +74,5 @@
       open.classList.remove('hidden');
       closed.classList.add('hidden');
     }
-    input.focus();
   }
 </script>
