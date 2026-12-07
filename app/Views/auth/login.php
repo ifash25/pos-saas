@@ -1,4 +1,4 @@
-<div x-data="{ show: false }">
+<div>
   <div class="text-center mb-6">
     <h1 class="text-2xl font-bold text-gray-900">Selamat Datang</h1>
     <p class="text-sm text-gray-500 mt-1">Masuk ke akun kafe atau superadmin Anda.</p>
@@ -26,13 +26,13 @@
         <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
         </span>
-        <input :type="show ? 'text' : 'password'" id="password" name="password" required
+        <input type="password" id="password" name="password" required
                class="w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
                placeholder="Masukkan password">
-        <button type="button" @click="show = !show"
+        <button type="button" onclick="togglePassword()" aria-label="Tampilkan password"
                 class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition">
-          <svg x-show="!show" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-          <svg x-show="show" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c4.756 0 8.774-3.162 10.066-7.477a1.012 1.012 0 000-.639C20.774 7.662 16.756 4.5 12 4.5a10.477 10.477 0 00-8.02 3.723z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 15.75L8.25 8.25m0 0l7.5-7.5m-7.5 7.5h10.5" /></svg>
+          <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c4.756 0 8.774-3.162 10.066-7.477a1.012 1.012 0 000-.639C20.774 7.662 16.756 4.5 12 4.5a10.477 10.477 0 00-8.02 3.723z" /><path stroke-linecap="round" stroke-linejoin="round" d="M9.88 9.88a3 3 0 104.24 4.24" /><path stroke-linecap="round" stroke-linejoin="round" d="M10.73 5.08A10.43 10.43 0 0112 5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639A10.43 10.43 0 0118.92 18.92" /><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18" /></svg>
         </button>
       </div>
     </div>
@@ -59,3 +59,21 @@
     </div>
   </div>
 </div>
+
+<script>
+  function togglePassword() {
+    var input = document.getElementById('password');
+    var open = document.getElementById('eye-open');
+    var closed = document.getElementById('eye-closed');
+    if (input.type === 'password') {
+      input.type = 'text';
+      open.classList.add('hidden');
+      closed.classList.remove('hidden');
+    } else {
+      input.type = 'password';
+      open.classList.remove('hidden');
+      closed.classList.add('hidden');
+    }
+    input.focus();
+  }
+</script>
