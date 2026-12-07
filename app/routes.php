@@ -1,0 +1,54 @@
+<?php
+/**
+ * Definisi route.
+ * Variabel $router tersedia dari public/index.php.
+ *
+ * @var \App\Core\Router $router
+ */
+
+use App\Controllers\AuthController;
+use App\Controllers\LandingController;
+use App\Controllers\DashboardController;
+use App\Controllers\IngredientController;
+use App\Controllers\ProductController;
+use App\Controllers\RecipeController;
+use App\Controllers\SuperadminController;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\CsrfMiddleware;
+
+// ---------- Public ----------
+$router->get('/', [LandingController::class, 'index']);
+$router->get('/register', [AuthController::class, 'showRegister']);
+$router->post('/register', [AuthController::class, 'register'], [new CsrfMiddleware()]);
+$router->get('/login', [AuthController::class, 'showLogin']);
+$router->post('/login', [AuthController::class, 'login'], [new CsrfMiddleware()]);
+$router->post('/logout', [AuthController::class, 'logout'], [new CsrfMiddleware()]);
+
+// ---------- Owner / Staff (tenant scoped) ----------
+$router->get('/dashboard', [DashboardController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+
+// Ingredients
+$router->get('/ingredients', [IngredientController::class, 'index'], [new AuthMiddleware(['owner'])]);
+$router->get('/ingredients/create', [IngredientController::class, 'create'], [new AuthMiddleware(['owner'])]);
+$router->post('/ingredients', [IngredientController::class, 'store'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->get('/ingredients/{id}/edit', [IngredientController::class, 'edit'], [new AuthMiddleware(['owner'])]);
+$router->post('/ingredients/{id}', [IngredientController::class, 'update'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->post('/ingredients/{id}/delete', [IngredientController::class, 'destroy'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+
+// Products
+$router->get('/products', [ProductController::class, 'index'], [new AuthMiddleware(['owner'])]);
+$router->get('/products/create', [ProductController::class, 'create'], [new AuthMiddleware(['owner'])]);
+$router->post('/products', [ProductController::class, 'store'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->get('/products/{id}/edit', [ProductController::class, 'edit'], [new AuthMiddleware(['owner'])]);
+$router->post('/products/{id}', [ProductController::class, 'update'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->post('/products/{id}/delete', [ProductController::class, 'destroy'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+
+// Recipes (BOM)
+$router->get('/products/{id}/recipes', [RecipeController::class, 'index'], [new AuthMiddleware(['owner'])]);
+$router->post('/products/{id}/recipes', [RecipeController::class, 'store'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->post('/products/{id}/recipes/{recipeId}/delete', [RecipeController::class, 'destroy'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+
+// ---------- Superadmin ----------
+$router->get('/admin/tenants', [SuperadminController::class, 'tenants'], [new AuthMiddleware(['superadmin'])]);
+$router->post('/admin/tenants/{id}/activate', [SuperadminController::class, 'activateTenant'], [new AuthMiddleware(['superadmin']), new CsrfMiddleware()]);
+$router->post('/admin/tenants/{id}/suspend', [SuperadminController::class, 'suspendTenant'], [new AuthMiddleware(['superadmin']), new CsrfMiddleware()]);

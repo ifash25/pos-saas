@@ -1,0 +1,42 @@
+# ---- OS / Editor ----
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# ---- Environment & secrets ----
+.env
+.env.*
+!.env.example
+config/local.php
+
+# ---- Logs & cache ----
+*.log
+logs/
+cache/
+tmp/
+storage/
+
+# ---- Dependencies (jika nanti pakai Composer) ----
+/vendor/
+composer.lock
+
+# ---- Database dump lokal (JANGAN commit data asli) ----
+*.sql.gz
+database/dumps/
+
+# ---- Sesi snapgent / tool lokal ----
+snapgent-extension/
+
+# ---- Scripts uji lokal (opsional; hapus baris ini jika ingin di-commit) ----
+# scripts/
+
+# ---- Upload user (runtime) ----
+public/assets/uploads/
+public/uploads/
+
+# ---- Build artefak ----
+node_modules/
+/dist/

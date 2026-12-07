@@ -1,0 +1,21 @@
+# Redirect semua request ke folder public/
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Jika request sudah di dalam /public, lewati
+    RewriteCond %{REQUEST_URI} ^/public/
+    RewriteRule ^ - [L]
+
+    # Blokir akses langsung ke folder sensitif
+    RewriteRule ^(app|config|database)/ - [F,L]
+
+    # Rewrite ke public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Deny jika mod_rewrite tidak aktif
+<IfModule !mod_rewrite.c>
+    <FilesMatch ".*">
+        Require all denied
+    </FilesMatch>
+</IfModule>
