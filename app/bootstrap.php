@@ -138,6 +138,14 @@ function get_flash(string $type): ?string
     return $msg;
 }
 
+/** Cek fitur paket tenant (mis. 'KDS', 'Self-Order'). */
+function tenant_has_feature(string $feature): bool
+{
+    $tid = (int) ($_SESSION['tenant_id'] ?? 0);
+    if ($tid <= 0) return false;
+    return \App\Middleware\FeatureMiddleware::tenantHasFeature($tid, $feature);
+}
+
 /** Format rupiah. */
 function rupiah($num): string
 {

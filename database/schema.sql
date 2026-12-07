@@ -82,6 +82,7 @@ CREATE TABLE categories (
   tenant_id INT UNSIGNED NOT NULL,
   name VARCHAR(80) NOT NULL,
   sort_order INT DEFAULT 0,
+  station ENUM('kitchen','bar','none') NOT NULL DEFAULT 'none',
   is_active TINYINT(1) DEFAULT 1,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_cat_tenant (tenant_id),
@@ -256,7 +257,11 @@ CREATE TABLE order_items (
   hpp DECIMAL(14,2) NOT NULL DEFAULT 0,
   subtotal DECIMAL(14,2) NOT NULL DEFAULT 0,
   note VARCHAR(255) NULL,
+  station ENUM('kitchen','bar','none') NOT NULL DEFAULT 'none',
+  kds_status ENUM('pending','cooking','done','served') NOT NULL DEFAULT 'pending',
+  kds_updated_at DATETIME NULL,
   INDEX idx_oi_tenant (tenant_id),
+  INDEX idx_oi_kds (tenant_id, station, kds_status),
   CONSTRAINT fk_oi_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
   CONSTRAINT fk_oi_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -280,8 +285,8 @@ INSERT INTO users (tenant_id, name, email, password_hash, role) VALUES
 (1, 'Siti Kasir', 'kasir@kopisenja.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'kasir'),
 (1, 'Andi Barista', 'barista@kopisenja.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'barista');
 
-INSERT INTO categories (tenant_id, name, sort_order) VALUES
-(1,'Coffee',1),(1,'Non-Coffee',2),(1,'Food',3),(1,'Snack',4);
+INSERT INTO categories (tenant_id, name, sort_order, station) VALUES
+(1,'Coffee',1,'bar'),(1,'Non-Coffee',2,'bar'),(1,'Food',3,'kitchen'),(1,'Snack',4,'kitchen');
 
 INSERT INTO ingredients (tenant_id, name, unit, stock_qty, min_stock, cost_per_unit) VALUES
 (1,'Biji Kopi Arabika','gram',5000,1000,150.0000),

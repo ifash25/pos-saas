@@ -26,9 +26,11 @@ use App\Core\Auth;
     </div>
     <div class="flex items-center gap-4 text-sm">
       <a href="<?= base_url('cashier') ?>" class="hover:text-brand-600 font-semibold">Kasir</a>
+      <a href="<?= base_url('kds/kitchen') ?>" class="hover:text-brand-600">KDS</a>
       <a href="<?= base_url('dashboard') ?>" class="hover:text-brand-600">Dashboard</a>
       <?php if (Auth::hasRole(['owner'])): ?>
         <a href="<?= base_url('products') ?>" class="hover:text-brand-600">Produk</a>
+        <a href="<?= base_url('categories') ?>" class="hover:text-brand-600">Kategori</a>
         <a href="<?= base_url('ingredients') ?>" class="hover:text-brand-600">Bahan Baku</a>
       <?php endif; ?>
       <?php if (Auth::isSuperadmin()): ?>

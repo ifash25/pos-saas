@@ -84,6 +84,16 @@ class OrderService
             $lineSubtotal = $price * $qty;
             $subtotal += $lineSubtotal;
 
+            // Stasiun dapur/bar dari kategori produk
+            $station = 'none';
+            if (!empty($product['category_id'])) {
+                $catStation = $db->scalar(
+                    "SELECT station FROM categories WHERE tenant_id = :t AND id = :c LIMIT 1",
+                    [':t' => $tid, ':c' => (int) $product['category_id']]
+                );
+                if (in_array($catStation, ['kitchen', 'bar'], true)) $station = $catStation;
+            }
+
             $lines[] = [
                 'product_id'    => $productId,
                 'variant_id'    => $variantId,
@@ -93,6 +103,7 @@ class OrderService
                 'hpp'           => (float) $product['hpp'],
                 'subtotal'      => $lineSubtotal,
                 'note'          => isset($it['note']) && $it['note'] !== '' ? mb_substr((string) $it['note'], 0, 250) : null,
+                'station'       => $station,
             ];
         }
 
@@ -166,19 +177,20 @@ class OrderService
             foreach ($lines as $line) {
                 $db->execute(
                     "INSERT INTO order_items
-                     (tenant_id, order_id, product_id, variant_id, name_snapshot, qty, price, hpp, subtotal, note)
-                     VALUES (:tid, :oid, :pid, :vid, :name, :qty, :price, :hpp, :sub, :note)",
+                     (tenant_id, order_id, product_id, variant_id, name_snapshot, qty, price, hpp, subtotal, note, station, kds_status)
+                     VALUES (:tid, :oid, :pid, :vid, :name, :qty, :price, :hpp, :sub, :note, :station, 'pending')",
                     [
-                        ':tid'   => $tid,
-                        ':oid'   => $orderId,
-                        ':pid'   => $line['product_id'],
-                        ':vid'   => $line['variant_id'],
-                        ':name'  => $line['name_snapshot'],
-                        ':qty'   => $line['qty'],
-                        ':price' => $line['price'],
-                        ':hpp'   => $line['hpp'],
-                        ':sub'   => $line['subtotal'],
-                        ':note'  => $line['note'],
+                        ':tid'     => $tid,
+                        ':oid'     => $orderId,
+                        ':pid'     => $line['product_id'],
+                        ':vid'     => $line['variant_id'],
+                        ':name'    => $line['name_snapshot'],
+                        ':qty'     => $line['qty'],
+                        ':price'   => $line['price'],
+                        ':hpp'     => $line['hpp'],
+                        ':sub'     => $line['subtotal'],
+                        ':note'    => $line['note'],
+                        ':station' => $line['station'],
                     ]
                 );
 

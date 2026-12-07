@@ -15,8 +15,12 @@ use App\Controllers\RecipeController;
 use App\Controllers\SuperadminController;
 use App\Controllers\CashierController;
 use App\Controllers\ShiftController;
+use App\Controllers\CategoryController;
+use App\Controllers\KdsController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
+use App\Middleware\SubscriptionMiddleware;
+use App\Middleware\FeatureMiddleware;
 
 // ---------- Public ----------
 $router->get('/', [LandingController::class, 'index']);
@@ -58,6 +62,20 @@ $router->post('/shift/close', [ShiftController::class, 'close'], [new AuthMiddle
 $router->get('/cashier', [CashierController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
 $router->post('/cashier/checkout', [CashierController::class, 'checkout'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
 $router->get('/cashier/receipt/{id}', [CashierController::class, 'receipt'], [new AuthMiddleware(['owner', 'kasir', 'barista'])]);
+
+// ---------- Kategori ----------
+$router->get('/categories', [CategoryController::class, 'index'], [new AuthMiddleware(['owner'])]);
+$router->get('/categories/create', [CategoryController::class, 'create'], [new AuthMiddleware(['owner'])]);
+$router->post('/categories', [CategoryController::class, 'store'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->get('/categories/{id}/edit', [CategoryController::class, 'edit'], [new AuthMiddleware(['owner'])]);
+$router->post('/categories/{id}', [CategoryController::class, 'update'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+$router->post('/categories/{id}/delete', [CategoryController::class, 'destroy'], [new AuthMiddleware(['owner']), new CsrfMiddleware()]);
+
+// ---------- KDS (Kitchen Display System) ----------
+$router->get('/kds', [KdsController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
+$router->get('/kds/{station}', [KdsController::class, 'index'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
+$router->get('/kds/feed/{station}', [KdsController::class, 'feed'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
+$router->post('/kds/status', [KdsController::class, 'updateStatus'], [new AuthMiddleware(['owner', 'kasir', 'barista']), new CsrfMiddleware(), new SubscriptionMiddleware('subscription'), new FeatureMiddleware('KDS')]);
 
 // ---------- Superadmin ----------
 $router->get('/admin/tenants', [SuperadminController::class, 'tenants'], [new AuthMiddleware(['superadmin'])]);

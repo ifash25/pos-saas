@@ -16,6 +16,12 @@ Aplikasi Point of Sale SaaS untuk Cafe & Resto, multi-tenant, dibangun dengan **
   - Checkout atomik: potong stok bahan baku dari resep + catat stock_movements
   - Poin & total belanja member otomatis (1 poin / Rp 10.000)
   - Struk thermal/web (58mm, print-ready)
+- KDS (Kitchen Display System) Dapur & Bar:
+  - Set stasiun per kategori (Dapur / Bar)
+  - Layar KDS realtime (polling 5 detik) dengan tombol Mulai -> Selesai
+  - Item otomatis ter-assign stasiun saat checkout
+  - Gate paket: fitur KDS hanya untuk paket Advance (FeatureMiddleware)
+- Manajemen Kategori (CRUD) + pengaturan stasiun produksi
 
 ## Keamanan
 - **Strict Tenant Isolation** via `app/Core/TenantScope.php` (semua query operasional auto-filter `tenant_id` dari session)
@@ -24,13 +30,14 @@ Aplikasi Point of Sale SaaS untuk Cafe & Resto, multi-tenant, dibangun dengan **
 - CSRF token `random_bytes(32)` + `hash_equals()` di semua POST (`CsrfMiddleware`)
 - Session `HttpOnly`, `SameSite=Strict`, `session_regenerate_id(true)` saat login
 - Brute-force lockout: 5 percobaan gagal -> terkunci 300 detik
+- Feature & subscription gating (`SubscriptionMiddleware`, `FeatureMiddleware`) untuk fitur per paket (mis. KDS = Advance)
 
 ## Struktur
 ```
 public/            # DocumentRoot (index.php, .htaccess, assets/)
 app/
   Core/            # Database, Router, Auth, TenantScope, Security
-  Middleware/      # AuthMiddleware, SubscriptionMiddleware, CsrfMiddleware
+  Middleware/      # AuthMiddleware, SubscriptionMiddleware, CsrfMiddleware, FeatureMiddleware
   Controllers/     # Auth, Landing, Dashboard, Ingredient, Product, Recipe, Superadmin
   Views/           # layouts, landing, auth, dashboard, ingredients, products, recipes, tenants, errors
   bootstrap.php    # autoloader + helper global (e(), view(), csrf_field(), rupiah(), dll)
@@ -84,6 +91,9 @@ php scripts/test_lockout.php      # uji brute-force lockout
 php scripts/test_csrf.php without # uji CSRF (harus 419)
 php scripts/test_cashier.php      # uji alur kasir end-to-end (shift + checkout + potong stok)
 php scripts/test_receipt.php      # uji render struk
+php scripts/migrate_kds.php       # migrasi kolom KDS (idempotent)
+php scripts/test_kds.php          # uji alur KDS (station + status)
+php scripts/test_kds_gate2.php    # uji gate fitur paket
 php scripts/test_lockout.php      # uji brute-force lockout
 ```
 
@@ -93,4 +103,4 @@ php scripts/test_lockout.php      # uji brute-force lockout
 - Ganti password demo, set `APP_DEBUG=false`.
 
 ## Tahap Selanjutnya (belum termasuk)
-KDS dapur/bar, self-order QR meja, input order channel ojol, struk WhatsApp, manajemen member & promo aplikatif, device token binding.
+Self-order QR meja, input order channel ojol, struk WhatsApp, manajemen member & promo aplikatif, device token binding.
