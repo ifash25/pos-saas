@@ -395,8 +395,10 @@ class OrderService
         }
         $discount = round($discount, 2);
 
-        // 5) Total & pembayaran
-        $total = max(0.0, round($subtotal - $discount, 2));
+        // 5) Total, Pajak, & pembayaran
+        $taxRate = isset($input['tax_rate']) ? (float) $input['tax_rate'] : 0.0;
+        $taxAmount = round(($subtotal - $discount) * $taxRate, 2);
+        $total = max(0.0, round($subtotal - $discount + $taxAmount, 2));
         $paid = isset($input['paid_amount']) && $input['paid_amount'] !== '' ? (float) $input['paid_amount'] : $total;
         if ($payment === 'cash' && $paid < $total) {
             throw new RuntimeException('Jumlah uang bayar kurang dari total.');
@@ -422,7 +424,7 @@ class OrderService
                  (tenant_id, order_number, shift_id, member_id, user_id, channel, table_number, subtotal, discount, tax, total,
                   payment_method, paid_amount, change_amount, status, notes)
                  VALUES
-                 (:tid, :num, :shift, :member, :user, :ch, :tbl, :sub, :disc, 0, :total,
+                 (:tid, :num, :shift, :member, :user, :ch, :tbl, :sub, :disc, :tax, :total,
                   :pm, :paid, :change, 'paid', :notes)",
                 [
                     ':tid'    => $tid,
@@ -431,9 +433,10 @@ class OrderService
                     ':member' => $memberId,
                     ':user'   => $userId,
                     ':ch'     => $channel,
-                    ':tbl'    => !empty($input['table_number']) ? mb_substr((string) $input['table_number'], 0, 20) : null,
+                    ':tbl'    => !empty($input['table_number']) ? mb_substr((string) $input['table_number'], 0, 100) : null,
                     ':sub'    => $subtotal,
                     ':disc'   => $discount,
+                    ':tax'    => $taxAmount,
                     ':total'  => $total,
                     ':pm'     => $payment,
                     ':paid'   => $paid,

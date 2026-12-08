@@ -6,7 +6,7 @@ use App\Core\Auth;
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title><?= e($title ?? 'Kasir') ?></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -17,31 +17,79 @@ use App\Core\Auth;
     [x-cloak]{display:none!important}
     .no-scrollbar::-webkit-scrollbar{display:none}
     .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+    /* Sembunyikan panah input number */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-800 h-screen overflow-hidden flex flex-col" x-data="cashierLayout()" x-init="init()">
-<header class="bg-white border-b border-gray-200 h-14 flex items-center px-4 justify-between shrink-0">
+<body class="bg-gray-50 text-gray-800 h-screen overflow-hidden flex flex-col" x-data="cashierLayout()" x-init="init()">
+
+<!-- Header -->
+<header class="bg-white border-b border-gray-200 h-16 flex items-center px-4 justify-between shrink-0 shadow-sm z-30 relative">
   <div class="flex items-center gap-3">
-    <a href="<?= base_url('dashboard') ?>" class="font-bold text-brand-600">â˜• <?= e(config('app.name')) ?></a>
-    <span class="text-xs px-2 py-0.5 rounded bg-green-100 text-green-700">Shift Buka</span>
+    <!-- Logo & Shift -->
+    <a href="<?= base_url('dashboard') ?>" class="font-bold text-xl text-brand-600 flex items-center gap-1.5">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" /></svg>
+      KopiPOS SaaS
+    </a>
+    <span class="text-xs px-2 py-1 rounded-md bg-green-50 text-green-700 font-medium border border-green-200 hidden sm:inline-block">Shift Buka</span>
+    <span class="text-xs px-2 py-1 rounded-md bg-gray-100 text-gray-600 font-medium border border-gray-200 hidden md:inline-flex items-center gap-1">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Cabang: Utama
+    </span>
   </div>
-  <div class="flex items-center gap-3 text-sm">
-    <a href="<?= base_url('shift') ?>" class="text-gray-600 hover:text-brand-600">Shift</a>
-    <a href="<?= base_url('dashboard') ?>" class="text-gray-600 hover:text-brand-600">Dashboard</a>
-    <button @click="showHistory = true" class="text-gray-600 hover:text-brand-600 flex items-center gap-1">
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-      Riwayat
+
+  <!-- Desktop Nav -->
+  <div class="hidden lg:flex items-center gap-6 text-sm font-medium text-gray-600">
+    <a href="<?= base_url('shift') ?>" class="flex items-center gap-1.5 hover:text-brand-600 transition">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Shift
+    </a>
+    <a href="<?= base_url('dashboard') ?>" class="flex items-center gap-1.5 hover:text-brand-600 transition">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg> Dashboard
+    </a>
+    <button @click="showHistory = true" class="flex items-center gap-1.5 hover:text-brand-600 transition">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Riwayat
     </button>
-    <span class="text-gray-500"><?= e(Auth::user()['name']) ?></span>
+  </div>
+
+  <!-- Profile & Logout -->
+  <div class="flex items-center gap-3 text-sm">
+    <div class="flex items-center gap-2 border border-gray-200 rounded-full pl-1 pr-3 py-1 bg-gray-50 hidden sm:flex">
+      <div class="w-7 h-7 bg-brand-100 text-brand-700 rounded-full flex items-center justify-center font-bold text-xs">
+        <?= e(substr(Auth::user()['name'], 0, 1)) ?>
+      </div>
+      <div class="leading-tight">
+        <p class="font-semibold text-xs"><?= e(Auth::user()['name']) ?></p>
+        <p class="text-[10px] text-gray-500 capitalize"><?= e(Auth::user()['role']) ?></p>
+      </div>
+    </div>
+    
+    <!-- Mobile Menu Toggle -->
+    <button @click="showMobileMenu = !showMobileMenu" class="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+
+    <a href="<?= base_url('logout') ?>" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" class="text-gray-400 hover:text-red-600 transition p-2" title="Keluar">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+    </a>
+    <form id="logout-form" method="post" action="<?= base_url('logout') ?>" class="hidden"><?= csrf_field() ?></form>
   </div>
 </header>
-<main class="flex-1 overflow-hidden"><?= $content ?></main>
+
+<!-- Mobile Dropdown Menu -->
+<div x-show="showMobileMenu" x-cloak @click.away="showMobileMenu = false" class="lg:hidden absolute top-16 left-0 right-0 bg-white border-b border-gray-200 shadow-lg z-40 p-2 space-y-1">
+  <a href="<?= base_url('shift') ?>" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">Shift</a>
+  <a href="<?= base_url('dashboard') ?>" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">Dashboard</a>
+  <button @click="showHistory = true; showMobileMenu = false" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">Riwayat Transaksi</button>
+</div>
+
+<main class="flex-1 overflow-hidden relative"><?= $content ?></main>
 
 <!-- Drawer Riwayat Transaksi -->
 <div x-show="showHistory" x-cloak x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
      class="fixed inset-0 bg-black/50 z-40" @click.self="showHistory = false">
   <div x-show="showHistory" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
-       class="fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl flex flex-col">
+       class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
     <div class="flex items-center justify-between p-4 border-b border-gray-200">
       <h2 class="font-bold text-lg">Riwayat Transaksi</h2>
       <button @click="showHistory = false" class="text-gray-400 hover:text-gray-600">
@@ -109,14 +157,14 @@ use App\Core\Auth;
         <div class="px-4 pb-4 space-y-1 text-sm border-t border-gray-100 pt-3">
           <div class="flex justify-between text-gray-500"><span>Subtotal</span><span x-text="fmt(detailOrder.subtotal)"></span></div>
           <div class="flex justify-between text-gray-500"><span>Diskon</span><span x-text="'- ' + fmt(detailOrder.discount)"></span></div>
+          <div class="flex justify-between text-gray-500"><span>Pajak</span><span x-text="fmt(detailOrder.tax)"></span></div>
           <div class="flex justify-between font-bold text-base"><span>Total</span><span x-text="fmt(detailOrder.total)"></span></div>
           <div class="flex justify-between text-xs text-gray-400"><span>Metode</span><span class="capitalize" x-text="detailOrder.payment_method"></span></div>
-          <div class="flex justify-between text-xs text-gray-400"><span>Kasir</span><span x-text="detailOrder.cashier_name || '-'"></span></div>
+          <div class="flex justify-between text-xs text-gray-400"><span>Kasir</span><span x-text="detailOrder.cashier_name || '-' "></span></div>
           <template x-if="detailOrder.status === 'void'">
             <div class="mt-2 p-2 bg-red-50 rounded-lg text-xs text-red-700">
               <p class="font-semibold">Dibatalkan (Void)</p>
               <p x-text="'Alasan: ' + detailOrder.void_reason"></p>
-              <p x-text="'Oleh: ' + (detailOrder.voided_at || '')"></p>
             </div>
           </template>
         </div>
@@ -124,21 +172,17 @@ use App\Core\Auth;
         <div class="p-4 border-t border-gray-100 space-y-2">
           <template x-if="detailOrder.status === 'pending'">
             <button @click="openPayModal()"
-                    class="block w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm">
+                    class="block w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm transition">
               Bayar Pesanan Ini
             </button>
           </template>
           <a :href="'<?= base_url('cashier/receipt') ?>/' + detailOrder.id" target="_blank"
-             class="block w-full text-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm">
+             class="block w-full text-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm transition">
             Cetak Ulang Struk
           </a>
-          <button @click="sendWhatsApp()"
-                  class="block w-full bg-green-500 hover:bg-green-600 text-white font-medium py-2 rounded-lg text-sm">
-            Kirim WhatsApp
-          </button>
           <template x-if="detailOrder.status === 'paid'">
             <button @click="openVoidModal()"
-                    class="block w-full bg-red-500 hover:bg-red-600 text-white font-medium py-2 rounded-lg text-sm">
+                    class="block w-full bg-red-50 hover:bg-red-100 text-red-600 font-medium py-2 rounded-lg text-sm transition">
               Void Transaksi
             </button>
           </template>
@@ -180,7 +224,7 @@ use App\Core\Auth;
     <div class="flex gap-2 mt-6">
       <button @click="showPay = false" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-lg text-sm">Batal</button>
       <button @click="submitPay()" :disabled="paying || (payMethod === 'cash' && payAmount < (detailOrder?.total || 0))"
-              class="flex-1 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm">
+              class="flex-1 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm transition">
         <span x-show="!paying">Konfirmasi Bayar</span>
         <span x-show="paying" x-cloak>Memproses...</span>
       </button>
@@ -210,9 +254,9 @@ use App\Core\Auth;
     </div>
 
     <div class="flex gap-2 mt-5">
-      <button @click="showVoid = false" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm">Batal</button>
+      <button @click="showVoid = false" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm transition">Batal</button>
       <button @click="submitVoid()" :disabled="voiding || !voidReason || !voidPin"
-              class="flex-1 bg-red-500 hover:bg-red-600 disabled:bg-gray-300 text-white font-medium py-2 rounded-lg text-sm">
+              class="flex-1 bg-red-500 hover:bg-red-600 disabled:bg-gray-300 text-white font-medium py-2 rounded-lg text-sm transition">
         <span x-show="!voiding">Konfirmasi Void</span>
         <span x-show="voiding" x-cloak>Memproses...</span>
       </button>
@@ -224,6 +268,7 @@ use App\Core\Auth;
 function cashierLayout() {
   return {
     csrfToken: <?= json_encode(\App\Core\Security::csrfToken()) ?>,
+    showMobileMenu: false,
     showHistory: false,
     showDetail: false,
     showVoid: false,
@@ -342,14 +387,6 @@ function cashierLayout() {
       }
     },
 
-    sendWhatsApp() {
-      if (!this.detailOrder) return;
-      const o = this.detailOrder;
-      const items = this.detailItems.map(i => '- ' + i.name_snapshot + ' x' + i.qty).join('\n');
-      const text = `*Struk ${o.order_number}*\n${items}\n\nSubtotal: ${this.fmt(o.subtotal)}\nDiskon: -${this.fmt(o.discount)}\n*Total: ${this.fmt(o.total)}*\nMetode: ${o.payment_method}\nKasir: ${o.cashier_name || '-'}`;
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-    },
-
     fmt(n) { return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID'); },
 
     formatTime(dt) {
@@ -377,8 +414,9 @@ function cashierLayout() {
 <!-- Toast -->
 <div x-show="toast" x-cloak x-transition
      :class="toastType === 'error' ? 'bg-red-600' : 'bg-green-600'"
-     class="fixed bottom-4 left-1/2 -translate-x-1/2 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-[70]">
+     class="fixed bottom-6 left-1/2 -translate-x-1/2 text-white text-sm px-5 py-2.5 rounded-full shadow-xl z-[100] font-medium tracking-wide">
   <span x-text="toast"></span>
 </div>
+
 </body>
 </html>

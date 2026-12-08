@@ -29,7 +29,7 @@ class CashierController
 
         $categories = TenantScope::select('categories', ['is_active' => 1], 'sort_order ASC, name ASC');
         $products = $db->select(
-            "SELECT p.id, p.name, p.base_price, p.takeaway_price, p.hpp, p.category_id, p.is_available, p.is_sold_out,
+            "SELECT p.id, p.name, p.base_price, p.takeaway_price, p.hpp, p.category_id, p.is_available, p.is_sold_out, p.image,
                     c.name AS category_name
              FROM products p
              LEFT JOIN categories c ON c.id = p.category_id AND c.tenant_id = p.tenant_id
@@ -55,9 +55,15 @@ class CashierController
             ];
         }
 
+        $tenant = $db->selectOne("SELECT name FROM tenants WHERE id = :t", [':t' => $tid]);
+        if ($tenant) {
+            $tenant['tax_rate'] = 10; // Default PB1 10%
+        }
+
         view('cashier.index', [
             'title'             => 'Kasir',
             'shift'             => $shift,
+            'tenant'            => $tenant,
             'categories'        => $categories,
             'products'          => $products,
             'variantsByProduct' => $variantsByProduct,
