@@ -9,8 +9,28 @@ $action = $isEdit ? base_url('products/' . (int) $product['id']) : base_url('pro
     <h1 class="text-2xl font-bold mt-1"><?= e($title) ?></h1>
   </div>
 
-  <form method="post" action="<?= $action ?>" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+  <form method="post" action="<?= $action ?>" enctype="multipart/form-data" x-data="{ imagePreview: '<?= $isEdit && !empty($product['image']) ? base_url($product['image']) : '' ?>' }" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
     <?= csrf_field() ?>
+
+    <div class="flex items-start gap-4">
+      <div class="flex-shrink-0">
+        <div class="w-24 h-24 rounded-xl border border-gray-200 bg-gray-50 overflow-hidden flex items-center justify-center relative">
+          <template x-if="!imagePreview">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+          </template>
+          <template x-if="imagePreview">
+            <img :src="imagePreview" class="w-full h-full object-cover">
+          </template>
+        </div>
+      </div>
+      <div class="flex-1">
+        <label class="block text-sm font-medium mb-1">Gambar Produk (Opsional)</label>
+        <input type="file" name="image" accept="image/jpeg, image/png, image/webp"
+               @change="const file = $event.target.files[0]; if (file) imagePreview = URL.createObjectURL(file)"
+               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 transition">
+        <p class="text-xs text-gray-400 mt-1">Maksimal 2MB. Format: JPG, PNG, WEBP.</p>
+      </div>
+    </div>
 
     <div>
       <label class="block text-sm font-medium mb-1">Nama Produk</label>

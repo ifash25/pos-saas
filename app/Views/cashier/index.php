@@ -54,9 +54,16 @@ $promosJs = array_map(function ($pr) {
           <button @click="handleProductClick(p)" :disabled="p.sold_out === 1"
                   class="group relative bg-white rounded-xl border border-gray-100 shadow-sm text-left hover:border-brand-500 hover:shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed flex flex-col overflow-hidden">
             <!-- Image -->
-            <div class="aspect-square bg-gray-100 relative overflow-hidden">
-              <img :src="p.image ? (p.image.startsWith('http') ? p.image : '<?= base_url() ?>' + p.image) : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(p.name) + '&background=f3f4f6&color=9ca3af&size=150'" 
-                   class="w-full h-full object-cover group-hover:scale-105 transition duration-300" :alt="p.name">
+            <div class="aspect-square bg-gray-50 relative overflow-hidden flex items-center justify-center">
+              <template x-if="p.image">
+                <img :src="p.image.startsWith('http') ? p.image : '<?= base_url() ?>' + p.image" 
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300" :alt="p.name">
+              </template>
+              <template x-if="!p.image">
+                <div class="text-gray-300 group-hover:scale-110 transition duration-300 flex flex-col items-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                </div>
+              </template>
               <span x-show="p.sold_out === 1" class="absolute top-2 right-2 text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-semibold shadow-sm z-10">Habis</span>
             </div>
             <!-- Content -->
@@ -89,7 +96,7 @@ $promosJs = array_map(function ($pr) {
   <div x-show="showMobileCart" x-cloak @click="showMobileCart = false" class="lg:hidden fixed inset-0 bg-black/50 z-40 transition-opacity"></div>
 
   <!-- KANAN: Keranjang (Sidebar / Drawer) -->
-  <div class="fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] bg-white border-l border-gray-200 flex flex-col h-full transform transition-transform duration-300 lg:static lg:w-[400px] lg:translate-x-0 shadow-2xl lg:shadow-none"
+  <div class="fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] bg-white border-l border-gray-200 flex flex-col h-full transform transition-transform duration-300 lg:static lg:w-[400px] lg:translate-x-0 shadow-2xl lg:shadow-none overflow-hidden"
        :class="showMobileCart ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'">
     
     <!-- Header Cart -->
@@ -106,12 +113,14 @@ $promosJs = array_map(function ($pr) {
       </div>
     </div>
 
-    <!-- Cart Items -->
-    <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50/50">
+    <!-- Scrollable Content (Items + Checkout) -->
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar w-full">
+      <!-- Cart Items -->
+      <div class="p-4 space-y-3 bg-gray-50/50">
       <template x-for="(it, idx) in cart" :key="idx">
         <div class="flex items-start gap-3 text-sm bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
-          <div class="flex-1">
-            <p class="font-semibold text-gray-800 leading-tight" x-text="it.name"></p>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-800 leading-tight break-words" x-text="it.name"></p>
             <p class="text-[11px] text-gray-500 mt-1" x-show="it.note" x-text="it.note"></p>
             <p class="text-brand-600 font-medium text-xs mt-1" x-text="fmt(it.price)"></p>
           </div>
@@ -125,14 +134,14 @@ $promosJs = array_map(function ($pr) {
           </div>
         </div>
       </template>
-      <div x-show="!cart.length" class="flex flex-col items-center justify-center h-full text-gray-400 space-y-3 opacity-60 py-10">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-        <p class="text-sm">Keranjang masih kosong</p>
+        <div x-show="!cart.length" class="flex flex-col items-center justify-center text-gray-400 space-y-3 opacity-60 py-12">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+          <p class="text-sm">Keranjang masih kosong</p>
+        </div>
       </div>
-    </div>
 
-    <!-- Checkout Area -->
-    <div class="border-t border-gray-200 p-4 bg-white space-y-4 shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+      <!-- Checkout Area -->
+      <div class="border-t border-gray-200 p-3 sm:p-4 bg-white space-y-3 w-full">
       
       <!-- Customer Info -->
       <div>
@@ -191,7 +200,7 @@ $promosJs = array_map(function ($pr) {
           <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 text-sm font-medium">Rp</span>
           <input type="number" x-model.number="paidAmount" class="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2.5 text-lg font-bold text-gray-800 focus:ring-brand-500 focus:border-brand-500 focus:outline-none transition-shadow" placeholder="0">
         </div>
-        <div class="grid grid-cols-4 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button @click="paidAmount = total" class="border border-gray-300 rounded-lg py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-400 transition">Uang Pas</button>
           <button @click="paidAmount = Math.ceil(total / 5000) * 5000" class="border border-gray-300 rounded-lg py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-400 transition" x-text="fmt(Math.ceil(total / 5000) * 5000)"></button>
           <button @click="paidAmount = Math.ceil(total / 10000) * 10000" class="border border-gray-300 rounded-lg py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-400 transition" x-text="fmt(Math.ceil(total / 10000) * 10000)"></button>
@@ -214,7 +223,6 @@ $promosJs = array_map(function ($pr) {
           <span x-text="submitting ? 'Memproses...' : 'Bayar'"></span>
         </button>
       </div>
-
     </div>
   </div>
 

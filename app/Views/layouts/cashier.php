@@ -17,6 +17,11 @@ use App\Core\Auth;
     [x-cloak]{display:none!important}
     .no-scrollbar::-webkit-scrollbar{display:none}
     .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+    /* Custom Scrollbar */
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+    .custom-scrollbar:hover::-webkit-scrollbar-thumb { background: #9ca3af; }
     /* Sembunyikan panah input number */
     input[type=number]::-webkit-inner-spin-button, 
     input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -87,9 +92,9 @@ use App\Core\Auth;
 
 <!-- Drawer Riwayat Transaksi -->
 <div x-show="showHistory" x-cloak x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-     class="fixed inset-0 bg-black/50 z-40" @click.self="showHistory = false">
-  <div x-show="showHistory" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
-       class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
+     class="fixed inset-0 bg-black/50 z-[60]" @click.self="showHistory = false">
+  <div x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+       class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl flex flex-col z-[70]">
     <div class="flex items-center justify-between p-4 border-b border-gray-200">
       <h2 class="font-bold text-lg">Riwayat Transaksi</h2>
       <button @click="showHistory = false" class="text-gray-400 hover:text-gray-600">
@@ -296,8 +301,14 @@ function cashierLayout() {
       try {
         const res = await fetch('<?= base_url('api/cashier/transactions') ?>');
         const data = await res.json();
-        if (data.success) this.historyOrders = data.orders;
-      } catch (e) { console.error(e); }
+        if (data.success) {
+          this.historyOrders = data.orders;
+        } else {
+          this.showToast(data.error || 'Gagal memuat riwayat.', 'error');
+        }
+      } catch (e) {
+        this.showToast('Kesalahan jaringan saat memuat riwayat.', 'error');
+      }
     },
 
     async openDetail(id) {
@@ -308,8 +319,13 @@ function cashierLayout() {
           this.detailOrder = data.order;
           this.detailItems = data.items;
           this.showDetail = true;
+          this.showHistory = false;
+        } else {
+          this.showToast(data.error || 'Gagal memuat detail.', 'error');
         }
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        this.showToast('Kesalahan jaringan saat memuat detail.', 'error');
+      }
     },
 
     openPayModal() {
@@ -391,7 +407,9 @@ function cashierLayout() {
 
     formatTime(dt) {
       if (!dt) return '-';
-      const d = new Date(dt);
+      const dateStr = dt.includes('T') ? dt : dt.replace(' ', 'T');
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dt;
       return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short' }) + ' ' + d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
     },
 
