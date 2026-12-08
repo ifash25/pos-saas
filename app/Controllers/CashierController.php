@@ -167,6 +167,50 @@ class CashierController
         echo json_encode(['success' => true, 'order' => $order, 'items' => $items]);
     }
 
+    /** API: Bayar transaksi pending (mis. self-order) (JSON). */
+    public function payPending(): void
+    {
+        header('Content-Type: application/json');
+
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw ?: '{}', true);
+        if (!is_array($payload)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Payload tidak valid.']);
+            return;
+        }
+
+        // CSRF via header
+        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        if (!\App\Core\Security::validateCsrf($token)) {
+            http_response_code(419);
+            echo json_encode(['success' => false, 'error' => 'Token CSRF tidak valid.']);
+            return;
+        }
+
+        $orderId = (int) ($payload['order_id'] ?? 0);
+        $paymentMethod = (string) ($payload['payment_method'] ?? 'cash');
+        $paidAmount = (float) ($payload['paid_amount'] ?? 0);
+
+        if ($orderId <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Order ID wajib diisi.']);
+            return;
+        }
+
+        try {
+            $result = OrderService::payPending($orderId, $paymentMethod, $paidAmount);
+            echo json_encode(['success' => true, 'order' => $result]);
+        } catch (RuntimeException $e) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            error_log('Pay pending error: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'Terjadi kesalahan server.']);
+        }
+    }
+
     /** API: Void transaksi dengan verifikasi PIN (JSON). */
     public function voidTransaction(): void
     {

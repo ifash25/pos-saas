@@ -62,7 +62,7 @@ use App\Core\Auth;
               <p class="font-mono text-xs text-gray-500" x-text="o.order_number"></p>
               <p class="text-sm font-semibold" x-text="fmt(o.total)"></p>
             </div>
-            <span :class="o.status === 'void' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'"
+            <span :class="o.status === 'void' ? 'bg-red-100 text-red-700' : (o.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700')"
                   class="text-[10px] px-2 py-0.5 rounded font-medium capitalize" x-text="o.status"></span>
           </div>
           <div class="flex justify-between text-xs text-gray-400 mt-1">
@@ -122,6 +122,12 @@ use App\Core\Auth;
         </div>
 
         <div class="p-4 border-t border-gray-100 space-y-2">
+          <template x-if="detailOrder.status === 'pending'">
+            <button @click="openPayModal()"
+                    class="block w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm">
+              Bayar Pesanan Ini
+            </button>
+          </template>
           <a :href="'<?= base_url('cashier/receipt') ?>/' + detailOrder.id" target="_blank"
              class="block w-full text-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm">
             Cetak Ulang Struk
@@ -139,6 +145,46 @@ use App\Core\Auth;
         </div>
       </div>
     </template>
+  </div>
+</div>
+
+<!-- Modal Pembayaran Pending -->
+<div x-show="showPay" x-cloak x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+     class="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" @click.self="showPay = false">
+  <div x-show="showPay" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="scale-95 opacity-0" x-transition:enter-end="scale-100 opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="scale-100 opacity-100" x-transition:leave-end="scale-95 opacity-0"
+       class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+    <h3 class="font-bold text-lg mb-1">Pembayaran</h3>
+    <p class="text-sm text-gray-500 mb-4" x-text="'Total tagihan: ' + fmt(detailOrder?.total || 0)"></p>
+
+    <div class="space-y-3">
+      <div>
+        <label class="block text-sm font-medium mb-1">Metode Pembayaran</label>
+        <select x-model="payMethod" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="cash">Tunai (Cash)</option>
+          <option value="qris">QRIS</option>
+          <option value="debit">Debit</option>
+          <option value="transfer">Transfer</option>
+        </select>
+      </div>
+      <div x-show="payMethod === 'cash'">
+        <label class="block text-sm font-medium mb-1">Uang Diterima</label>
+        <input type="number" x-model.number="payAmount" min="0" step="1000"
+               class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 text-lg font-bold text-right">
+        <div class="flex justify-between text-xs text-gray-500 mt-2">
+          <span>Kembalian</span>
+          <span class="font-bold text-gray-800" x-text="fmt(Math.max(0, payAmount - (detailOrder?.total || 0)))"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mt-6">
+      <button @click="showPay = false" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-lg text-sm">Batal</button>
+      <button @click="submitPay()" :disabled="paying || (payMethod === 'cash' && payAmount < (detailOrder?.total || 0))"
+              class="flex-1 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm">
+        <span x-show="!paying">Konfirmasi Bayar</span>
+        <span x-show="paying" x-cloak>Memproses...</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -181,6 +227,10 @@ function cashierLayout() {
     showHistory: false,
     showDetail: false,
     showVoid: false,
+    showPay: false,
+    payMethod: 'cash',
+    payAmount: 0,
+    paying: false,
     historySearch: '',
     historyOrders: [],
     detailOrder: null,
@@ -215,6 +265,44 @@ function cashierLayout() {
           this.showDetail = true;
         }
       } catch (e) { console.error(e); }
+    },
+
+    openPayModal() {
+      this.payMethod = 'cash';
+      this.payAmount = this.detailOrder.total;
+      this.showPay = true;
+      this.showDetail = false;
+    },
+
+    async submitPay() {
+      if (this.payMethod === 'cash' && this.payAmount < this.detailOrder.total) return;
+      this.paying = true;
+      try {
+        const res = await fetch('<?= base_url('api/cashier/pay-pending') ?>', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfToken },
+          body: JSON.stringify({
+            order_id: this.detailOrder.id,
+            payment_method: this.payMethod,
+            paid_amount: this.payAmount,
+            _csrf: this.csrfToken
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          this.showToast('Pembayaran berhasil! Kembalian: ' + this.fmt(data.order.change));
+          this.showPay = false;
+          this.showHistory = false;
+          this.loadHistory();
+          window.open('<?= base_url('cashier/receipt') ?>/' + this.detailOrder.id, '_blank');
+        } else {
+          this.showToast(data.error || 'Gagal memproses pembayaran.', 'error');
+        }
+      } catch (e) {
+        this.showToast('Kesalahan jaringan.', 'error');
+      } finally {
+        this.paying = false;
+      }
     },
 
     openVoidModal() {

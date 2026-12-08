@@ -37,6 +37,7 @@ use App\Core\Auth;
         <a href="<?= base_url('products') ?>" class="hover:text-brand-600">Produk</a>
         <a href="<?= base_url('categories') ?>" class="hover:text-brand-600">Kategori</a>
         <a href="<?= base_url('ingredients') ?>" class="hover:text-brand-600">Bahan Baku</a>
+        <a href="<?= base_url('tables') ?>" class="hover:text-brand-600">Meja & QR</a>
         <a href="<?= base_url('settings/permissions') ?>" class="hover:text-brand-600">Hak Akses</a>
       <?php endif; ?>
       <?php if (Auth::isSuperadmin()): ?>

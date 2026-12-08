@@ -20,9 +20,33 @@ class TenantScope
         'promotions', 'shifts', 'orders', 'order_items', 'tenant_devices',
     ];
 
-    /** Ambil tenant_id dari session. Throw jika tidak ada. */
+    /**
+     * Override tenant untuk request publik (self-order via QR meja)
+     * yang tidak punya session login. Hanya di-set oleh alur tepercaya.
+     */
+    private static ?int $overrideTenantId = null;
+
+    /** Set tenant context secara eksplisit (mis. self-order publik). */
+    public static function setTenant(int $tenantId): void
+    {
+        if ($tenantId <= 0) {
+            throw new \RuntimeException('Tenant id tidak valid.');
+        }
+        self::$overrideTenantId = $tenantId;
+    }
+
+    /** Hapus override tenant (kembali ke session). */
+    public static function clearTenant(): void
+    {
+        self::$overrideTenantId = null;
+    }
+
+    /** Ambil tenant_id dari override atau session. Throw jika tidak ada. */
     public static function tenantId(): int
     {
+        if (self::$overrideTenantId !== null && self::$overrideTenantId > 0) {
+            return self::$overrideTenantId;
+        }
         $id = (int) ($_SESSION['tenant_id'] ?? 0);
         if ($id <= 0) {
             throw new \RuntimeException('Tenant context tidak tersedia.');
@@ -32,6 +56,9 @@ class TenantScope
 
     public static function hasTenant(): bool
     {
+        if (self::$overrideTenantId !== null && self::$overrideTenantId > 0) {
+            return true;
+        }
         return (int) ($_SESSION['tenant_id'] ?? 0) > 0;
     }
 
