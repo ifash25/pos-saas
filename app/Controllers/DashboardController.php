@@ -17,88 +17,102 @@ class DashboardController
 
         $tenantId = (int) ($_SESSION['tenant_id'] ?? 0);
 
-        // ---- Omzet hari ini ----
-        $today = $db->selectOne(
-            "SELECT COALESCE(SUM(total),0) AS omzet, COALESCE(SUM(discount),0) AS diskon, COUNT(*) AS trx
-             FROM orders
-             WHERE tenant_id = :t AND status = 'paid' AND DATE(created_at) = CURDATE()",
-            [':t' => $tenantId]
-        );
+        // ---- Logika Filter Tanggal ----
+        $range = $_GET['range'] ?? 'today';
+        $startDate = date('Y-m-d');
+        $endDate = date('Y-m-d');
+        $periodLabel = 'Hari Ini';
 
-        // ---- HPP hari ini (dari order_items join orders) ----
+        if ($range === '7_days') {
+            $startDate = date('Y-m-d', strtotime('-6 days'));
+            $endDate = date('Y-m-d');
+            $periodLabel = '7 Hari Terakhir';
+        } elseif ($range === 'this_month') {
+            $startDate = date('Y-m-01');
+            $endDate = date('Y-m-d');
+            $periodLabel = 'Bulan Ini';
+        } elseif ($range === 'custom') {
+            $startDate = $_GET['start_date'] ?? date('Y-m-d');
+            $endDate = $_GET['end_date'] ?? date('Y-m-d');
+            if ($startDate > $endDate) {
+                $tmp = $startDate;
+                $startDate = $endDate;
+                $endDate = $tmp;
+            }
+            $periodLabel = date('d M', strtotime($startDate)) . ' - ' . date('d M', strtotime($endDate));
+        }
+
+        // Hitung periode sebelumnya (untuk tren)
+        $diffDays = (strtotime($endDate) - strtotime($startDate)) / 86400 + 1;
+        $prevStartDate = date('Y-m-d', strtotime("$startDate -$diffDays days"));
+        $prevEndDate = date('Y-m-d', strtotime("$startDate -1 day"));
+
+        // ---- Omzet periode ini ----
+        $currentPeriod = $db->selectOne(
+            "SELECT COALESCE(SUM(total),0) AS omzet, COUNT(*) AS trx
+             FROM orders
+             WHERE tenant_id = :t AND status = 'paid' AND DATE(created_at) BETWEEN :start AND :end",
+            [':t' => $tenantId, ':start' => $startDate, ':end' => $endDate]
+        );
+        $omzetToday = (float) $currentPeriod['omzet'];
+        $trxCount = (int) $currentPeriod['trx'];
+
+        // ---- HPP periode ini ----
         $hppToday = (float) $db->scalar(
             "SELECT COALESCE(SUM(oi.hpp * oi.qty),0)
              FROM order_items oi
              JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
-             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) = CURDATE()",
-            [':t' => $tenantId]
+             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) BETWEEN :start AND :end",
+            [':t' => $tenantId, ':start' => $startDate, ':end' => $endDate]
         );
+        $labaKotor = $omzetToday - $hppToday;
 
-        $omzetToday = (float) $today['omzet'];
-        $labaKotor  = $omzetToday - $hppToday;
-
-        // ---- Kemarin (untuk tren) ----
-        $yesterday = $db->selectOne(
+        // ---- Omzet periode sebelumnya (Tren) ----
+        $prevPeriod = $db->selectOne(
             "SELECT COALESCE(SUM(total),0) AS omzet
              FROM orders
-             WHERE tenant_id = :t AND status = 'paid' AND DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)",
-            [':t' => $tenantId]
+             WHERE tenant_id = :t AND status = 'paid' AND DATE(created_at) BETWEEN :start AND :end",
+            [':t' => $tenantId, ':start' => $prevStartDate, ':end' => $prevEndDate]
         );
-        $omzetYesterday = (float) $yesterday['omzet'];
-        $trendOmzet = $omzetYesterday > 0 ? (($omzetToday - $omzetYesterday) / $omzetYesterday) * 100 : 0;
+        $omzetPrev = (float) $prevPeriod['omzet'];
+        $trendOmzet = $omzetPrev > 0 ? (($omzetToday - $omzetPrev) / $omzetPrev) * 100 : 0;
 
-        $hppYesterday = (float) $db->scalar(
+        $hppPrev = (float) $db->scalar(
             "SELECT COALESCE(SUM(oi.hpp * oi.qty),0)
              FROM order_items oi
              JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
-             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)",
-            [':t' => $tenantId]
+             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) BETWEEN :start AND :end",
+            [':t' => $tenantId, ':start' => $prevStartDate, ':end' => $prevEndDate]
         );
-        $labaYesterday = $omzetYesterday - $hppYesterday;
-        $trendLaba = $labaYesterday > 0 ? (($labaKotor - $labaYesterday) / $labaYesterday) * 100 : 0;
+        $labaPrev = $omzetPrev - $hppPrev;
+        $trendLaba = $labaPrev > 0 ? (($labaKotor - $labaPrev) / $labaPrev) * 100 : 0;
 
-        // ---- Transaksi Terakhir ----
-        $recentOrders = $db->select(
-            "SELECT o.id, o.order_number, o.total, o.status, o.created_at, u.name AS cashier_name
-             FROM orders o
-             LEFT JOIN users u ON u.id = o.user_id
-             WHERE o.tenant_id = :t
-             ORDER BY o.id DESC LIMIT 5",
-            [':t' => $tenantId]
-        );
-
-        // ---- Top Produk Hari Ini ----
-        $topProducts = $db->select(
-            "SELECT oi.name_snapshot, SUM(oi.qty) AS total_qty, SUM(oi.subtotal) AS total_revenue
-             FROM order_items oi
-             JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
-             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) = CURDATE()
-             GROUP BY oi.product_id, oi.name_snapshot
-             ORDER BY total_qty DESC LIMIT 5",
-            [':t' => $tenantId]
-        );
-
-        // ---- Grafik 7 hari terakhir ----
+        // ---- Grafik sesuai Rentang Tanggal ----
         $chartRows = $db->select(
             "SELECT DATE(created_at) AS d, COALESCE(SUM(total),0) AS total
              FROM orders
              WHERE tenant_id = :t AND status = 'paid'
-               AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+               AND DATE(created_at) BETWEEN :start AND :end
              GROUP BY DATE(created_at)
              ORDER BY d ASC",
-            [':t' => $tenantId]
+            [':t' => $tenantId, ':start' => $startDate, ':end' => $endDate]
         );
         $chartMap = [];
-        foreach ($chartRows as $r) $chartMap[$r['d']] = (float) $r['total'];
+        foreach ($chartRows as $r) {
+            $chartMap[$r['d']] = (float) $r['total'];
+        }
 
         $chart = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $d = date('Y-m-d', strtotime("-$i day"));
+        $current = strtotime($startDate);
+        $last = strtotime($endDate);
+        while ($current <= $last) {
+            $d = date('Y-m-d', $current);
             $chart[] = [
                 'date'  => $d,
-                'label' => date('D', strtotime($d)),
+                'label' => $diffDays <= 7 ? date('D', $current) : date('d M', $current),
                 'total' => $chartMap[$d] ?? 0.0,
             ];
+            $current = strtotime('+1 day', $current);
         }
 
         // ---- Stok menipis ----
@@ -129,12 +143,33 @@ class DashboardController
             'products' => ['used' => $productCount, 'max' => (int) ($tenant['max_products'] ?? 0)],
         ];
 
+        // ---- Transaksi Terakhir ----
+        $recentOrders = $db->select(
+            "SELECT o.id, o.order_number, o.total, o.status, o.created_at, u.name AS cashier_name
+             FROM orders o
+             LEFT JOIN users u ON u.id = o.user_id
+             WHERE o.tenant_id = :t
+             ORDER BY o.id DESC LIMIT 5",
+            [':t' => $tenantId]
+        );
+
+        // ---- Top Produk ----
+        $topProducts = $db->select(
+            "SELECT oi.name_snapshot, SUM(oi.qty) AS total_qty, SUM(oi.subtotal) AS total_revenue
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
+             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) BETWEEN :start AND :end
+             GROUP BY oi.product_id, oi.name_snapshot
+             ORDER BY total_qty DESC LIMIT 5",
+            [':t' => $tenantId, ':start' => $startDate, ':end' => $endDate]
+        );
+
         view('dashboard.index', [
             'title'      => 'Dashboard',
             'omzetToday' => $omzetToday,
             'hppToday'   => $hppToday,
             'labaKotor'  => $labaKotor,
-            'trxCount'   => (int) $today['trx'],
+            'trxCount'   => $trxCount,
             'trendOmzet' => $trendOmzet,
             'trendLaba'  => $trendLaba,
             'chart'      => $chart,
@@ -143,16 +178,15 @@ class DashboardController
             'quota'      => $quota,
             'recentOrders' => $recentOrders,
             'topProducts'  => $topProducts,
+            'range'        => $range,
+            'periodLabel'  => $periodLabel,
+            'startDate'    => $startDate,
+            'endDate'      => $endDate,
         ]);
     }
 
     private function superadminDashboard(Database $db): void
     {
-        $tenantCount = (int) $db->scalar("SELECT COUNT(*) FROM tenants");
-        $activeCount = (int) $db->scalar("SELECT COUNT(*) FROM tenants WHERE subscription_status = 'active'");
-        $trialCount  = (int) $db->scalar("SELECT COUNT(*) FROM tenants WHERE subscription_status = 'trial'");
-        $userCount   = (int) $db->scalar("SELECT COUNT(*) FROM users WHERE role <> 'superadmin'");
-
         redirect('/admin/tenants');
     }
 }

@@ -5,20 +5,41 @@ $marginPercent = $omzetToday > 0 ? ($labaKotor / $omzetToday) * 100 : 0;
 ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+  <div x-data="{ showCustom: false }" class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
     <div>
       <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
-      <p class="text-sm text-gray-500 mt-1">Ringkasan operasional kafe hari ini.</p>
+      <p class="text-sm text-gray-500 mt-1">Ringkasan operasional: <span class="font-semibold text-gray-700"><?= e($periodLabel) ?></span></p>
     </div>
     <div class="flex items-center gap-2">
-      <div class="flex items-center gap-2 border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-sm font-medium text-gray-700">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-        Hari Ini <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+      <div class="flex bg-white rounded-lg border border-gray-300 p-1 shadow-sm">
+        <a href="?range=today" class="px-4 py-1.5 text-sm font-medium rounded-md transition <?= $range === 'today' ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-50' ?>">Hari Ini</a>
+        <a href="?range=7_days" class="px-4 py-1.5 text-sm font-medium rounded-md transition <?= $range === '7_days' ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-50' ?>">7 Hari</a>
+        <a href="?range=this_month" class="px-4 py-1.5 text-sm font-medium rounded-md transition <?= $range === 'this_month' ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-50' ?>">Bulan Ini</a>
+        <button @click="showCustom = true" class="px-4 py-1.5 text-sm font-medium rounded-md transition <?= $range === 'custom' ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-50' ?>">Kustom</button>
       </div>
-      <div class="flex bg-white rounded-lg border border-gray-300 p-1">
-        <button class="px-3 py-1 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50">7 Hari</button>
-        <button class="px-3 py-1 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50">Bulan Ini</button>
-        <button class="px-3 py-1 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50">Kustom</button>
+    </div>
+
+    <!-- Modal Filter Kustom -->
+    <div x-show="showCustom" x-cloak class="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" @click.self="showCustom = false">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+        <h3 class="font-bold text-lg mb-4 text-gray-800">Pilih Rentang Tanggal</h3>
+        <form method="GET" action="">
+          <input type="hidden" name="range" value="custom">
+          <div class="space-y-4 mb-5">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Mulai</label>
+              <input type="date" name="start_date" value="<?= e($startDate) ?>" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-brand-500 focus:border-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Akhir</label>
+              <input type="date" name="end_date" value="<?= e($endDate) ?>" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-brand-500 focus:border-brand-500 focus:outline-none">
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" @click="showCustom = false" class="flex-1 border border-gray-300 rounded-lg py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">Batal</button>
+            <button type="submit" class="flex-1 bg-brand-600 text-white rounded-lg py-2 text-sm font-bold hover:bg-brand-700 transition shadow-sm">Terapkan</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -28,7 +49,7 @@ $marginPercent = $omzetToday > 0 ? ($labaKotor / $omzetToday) * 100 : 0;
     <!-- Card 1: Omzet -->
     <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
       <div class="flex justify-between items-start">
-        <p class="text-sm font-medium text-gray-500">Omzet Hari Ini</p>
+        <p class="text-sm font-medium text-gray-500">Omzet (<?= e($periodLabel) ?>)</p>
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
       </div>
       <h3 class="text-2xl font-bold text-gray-900 mt-2"><?= rupiah($omzetToday) ?></h3>
@@ -51,7 +72,7 @@ $marginPercent = $omzetToday > 0 ? ($labaKotor / $omzetToday) * 100 : 0;
     <!-- Card 2: HPP -->
     <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
       <div class="flex justify-between items-start">
-        <p class="text-sm font-medium text-gray-500">HPP Hari Ini</p>
+        <p class="text-sm font-medium text-gray-500">HPP (<?= e($periodLabel) ?>)</p>
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
       </div>
       <h3 class="text-2xl font-bold text-gray-900 mt-2"><?= rupiah($hppToday) ?></h3>
