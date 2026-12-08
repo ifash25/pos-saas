@@ -37,6 +37,47 @@ class DashboardController
         $omzetToday = (float) $today['omzet'];
         $labaKotor  = $omzetToday - $hppToday;
 
+        // ---- Kemarin (untuk tren) ----
+        $yesterday = $db->selectOne(
+            "SELECT COALESCE(SUM(total),0) AS omzet
+             FROM orders
+             WHERE tenant_id = :t AND status = 'paid' AND DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)",
+            [':t' => $tenantId]
+        );
+        $omzetYesterday = (float) $yesterday['omzet'];
+        $trendOmzet = $omzetYesterday > 0 ? (($omzetToday - $omzetYesterday) / $omzetYesterday) * 100 : 0;
+
+        $hppYesterday = (float) $db->scalar(
+            "SELECT COALESCE(SUM(oi.hpp * oi.qty),0)
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
+             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)",
+            [':t' => $tenantId]
+        );
+        $labaYesterday = $omzetYesterday - $hppYesterday;
+        $trendLaba = $labaYesterday > 0 ? (($labaKotor - $labaYesterday) / $labaYesterday) * 100 : 0;
+
+        // ---- Transaksi Terakhir ----
+        $recentOrders = $db->select(
+            "SELECT o.id, o.order_number, o.total, o.status, o.created_at, u.name AS cashier_name
+             FROM orders o
+             LEFT JOIN users u ON u.id = o.user_id
+             WHERE o.tenant_id = :t
+             ORDER BY o.id DESC LIMIT 5",
+            [':t' => $tenantId]
+        );
+
+        // ---- Top Produk Hari Ini ----
+        $topProducts = $db->select(
+            "SELECT oi.name_snapshot, SUM(oi.qty) AS total_qty, SUM(oi.subtotal) AS total_revenue
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id AND o.tenant_id = oi.tenant_id
+             WHERE oi.tenant_id = :t AND o.status = 'paid' AND DATE(o.created_at) = CURDATE()
+             GROUP BY oi.product_id, oi.name_snapshot
+             ORDER BY total_qty DESC LIMIT 5",
+            [':t' => $tenantId]
+        );
+
         // ---- Grafik 7 hari terakhir ----
         $chartRows = $db->select(
             "SELECT DATE(created_at) AS d, COALESCE(SUM(total),0) AS total
@@ -94,10 +135,14 @@ class DashboardController
             'hppToday'   => $hppToday,
             'labaKotor'  => $labaKotor,
             'trxCount'   => (int) $today['trx'],
+            'trendOmzet' => $trendOmzet,
+            'trendLaba'  => $trendLaba,
             'chart'      => $chart,
             'lowStock'   => $lowStock,
             'tenant'     => $tenant,
             'quota'      => $quota,
+            'recentOrders' => $recentOrders,
+            'topProducts'  => $topProducts,
         ]);
     }
 
