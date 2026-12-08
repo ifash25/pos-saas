@@ -29,6 +29,9 @@
   <?php if ((float) $order['discount'] > 0): ?>
     <div class="flex justify-between"><span>Diskon</span><span>-<?= number_format((float) $order['discount'], 0, ',', '.') ?></span></div>
   <?php endif; ?>
+  <?php if (isset($order['tax']) && (float) $order['tax'] > 0): ?>
+    <div class="flex justify-between"><span>Pajak</span><span><?= number_format((float) $order['tax'], 0, ',', '.') ?></span></div>
+  <?php endif; ?>
   <div class="flex justify-between font-bold text-sm"><span>TOTAL</span><span><?= number_format((float) $order['total'], 0, ',', '.') ?></span></div>
   <div class="flex justify-between"><span>Bayar (<?= e($order['payment_method']) ?>)</span><span><?= number_format((float) $order['paid_amount'], 0, ',', '.') ?></span></div>
   <div class="flex justify-between"><span>Kembali</span><span><?= number_format((float) $order['change_amount'], 0, ',', '.') ?></span></div>
